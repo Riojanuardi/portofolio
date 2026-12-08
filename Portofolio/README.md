@@ -1,24 +1,33 @@
 # Portofolio Rio Januardi Putra
 
-Portofolio dwibahasa (Indonesia dan Inggris) untuk menampilkan profil profesional, kapabilitas, pengalaman, sertifikasi, dokumentasi hasil/kegiatan kerja berupa foto dan video, serta direktori mitra. Pengunjung dapat memilih bahasa melalui tombol EN/ID. Admin dapat mengelola media profil, video perkenalan, animasi logo, CV PDF, dan bukti kegiatan tanpa mengubah kode. Ajakan partnership membuka percakapan WhatsApp langsung dengan pesan awal yang dapat disesuaikan; tidak ada formulir pengajuan publik. Informasi alamat rinci dan nomor telepon tidak ditampilkan sebagai teks.
+Portofolio statis dwibahasa untuk profil, pengalaman, sertifikasi, dokumentasi kerja, dan direktori mitra. Konten publik dibaca dari Google Sheets melalui Google Apps Script; Cloudflare Pages Function menjadi proxy same-origin. Perubahan data dilakukan langsung di Google Sheets. Berkas media tetap berada di `img/` atau pada URL media yang tercatat di spreadsheet.
 
-Pengunjung dapat mencari pengalaman berdasarkan kata kunci, memfilter dokumentasi kerja menurut teks, jenis media, atau bidang, lalu membuka foto/video dalam penampil layar penuh dengan navigasi.
+## Setup dan migrasi
+
+Ikuti [`PANDUAN-ADMIN.md`](./PANDUAN-ADMIN.md) untuk membuat spreadsheet, mengimpor data publik dari Supabase, menerbitkan Apps Script read-only, dan menghubungkan API di Cloudflare Pages. Import membutuhkan URL project dan anon/public key Supabase lama; jangan gunakan `service_role` key. Konten yang bisa dibaca publik saja yang dimigrasikan oleh script ini. README mempertahankan ketentuan lisensi template asal; gunakan repository GitHub private kecuali Anda memiliki izin untuk memublikasikan source.
+
+## Cloudflare Pages
+
+- Hubungkan private repository ini ke Cloudflare Pages.
+- Framework preset: **None**; build command `npm run build`; build output directory `dist`.
+- Tambahkan environment variable `APPS_SCRIPT_URL` berisi URL deployment Apps Script.
+- Uji `/api/content`, `/`, `/resume.html`, dan `/admin.html` setelah deployment.
 
 ## Kelola konten
 
-Halaman admin di `admin.html` memungkinkan akun admin mengelola pengalaman, sertifikasi, dokumentasi kerja, brand penyedia, direktori mitra, riwayat formulir lama, teks/tautan situs, serta media profil. Media kerja dapat ditautkan ke pengalaman, disimpan sebagai draft, diurutkan, dan dipublikasikan sebagai foto atau video. Unggahan video MP4/WebM dibatasi 50 MB; gambar dan PDF 10 MB. Publikasikan hanya media yang aman dan diizinkan untuk dibagikan. Mitra dapat ditampilkan atau disembunyikan, dengan logo, kategori, deskripsi, urutan, dan tautan website. Kontak kemitraan baru dilakukan langsung melalui WhatsApp, bukan lewat formulir web; pengiriman publik ke tabel pengajuan dinonaktifkan. Brand yang masih dipakai sertifikasi tidak dapat dihapus. Sertifikasi memiliki unggahan terpisah untuk logo penyedia dan dokumen bukti; publik mempreview dokumen bukti. Area keahlian menghubungkan kata kunci pada pengalaman dan sertifikasi yang tercantum. Jumlah kecocokan ditampilkan sebagai konteks, bukan skor kompetensi.
+Edit Google Sheet setelah menjalankan import satu kali. Jangan ubah header; sel `translations`, `content`, dan `content_en` berisi JSON valid. Nilai `is_active` dan `is_published` mengatur mitra serta dokumentasi yang tampil ke publik. Jangan menyimpan data rahasia di spreadsheet yang digunakan oleh API publik.
 
-Untuk konfigurasi Supabase, pembuatan akun admin, kebijakan akses, dan pengisian data awal, ikuti [`PANDUAN-ADMIN.md`](./PANDUAN-ADMIN.md) dan jalankan [`SUPABASE_SETUP.sql`](./SUPABASE_SETUP.sql), [`SUPABASE_PARTNERSHIP_MIGRATION.sql`](./SUPABASE_PARTNERSHIP_MIGRATION.sql), [`SUPABASE_MEDIA_MIGRATION.sql`](./SUPABASE_MEDIA_MIGRATION.sql), serta [`SUPABASE_BILINGUAL_MIGRATION.sql`](./SUPABASE_BILINGUAL_MIGRATION.sql). Jika project sudah memakai skema sebelumnya, jalankan juga [`SUPABASE_PREVIEW_MIGRATION.sql`](./SUPABASE_PREVIEW_MIGRATION.sql). Field teks English di panel admin disimpan terpisah dari konten Indonesia; isi dan periksa terjemahan teks dinamis sebelum mengandalkan tampilan English. URL project dan anon/public key diisi pada `supabase-config.js`; jangan pernah menaruh service-role key di frontend.
+File gambar, video, dan PDF tidak disalin ke spreadsheet. Pertahankan URL media lama sampai file yang dirujuk berhasil dipindahkan ke folder situs atau hosting media lain. Tabel pengajuan partnership lama bersifat privat dan tidak termasuk dalam import publik; alur partnership saat ini tetap menghubungi melalui WhatsApp.
 
-Pemetaan keahlian menggunakan pencocokan kata kunci lokal pada pengalaman dan sertifikasi. Kecocokan tidak mengukur tingkat kompetensi; calon perekrut sebaiknya meninjau lingkup pekerjaan dan bukti sertifikat yang ditautkan.
+## Fitur situs
 
-Halaman `resume.html` menyajikan profil ringkas yang siap dicetak; gunakan tombol **Cetak / Simpan PDF**, lalu pilih **Simpan sebagai PDF** pada dialog cetak browser (tata letak dioptimalkan untuk A4). Tautan CV yang diunggah melalui admin tetap tersedia terpisah di beranda.
+Pengunjung dapat mencari pengalaman, memfilter dokumentasi kerja, membuka media layar penuh, mengganti bahasa, mencetak halaman resume, melihat layanan dan panduan singkat, serta menyusun draf pesan konsultasi. Alat **Signal → Scope** membantu pengunjung merangkum topik jaringan yang ingin dibahas; alat ini tidak memindai jaringan, mendiagnosis penyebab, atau menyimpan pilihan. Ringkasan hanya masuk ke brief setelah pengunjung memilihnya, lalu pengunjung meninjau draf sebelum membuka WhatsApp atau email. Formulir tidak mengumpulkan kredensial atau data rahasia. Analisis keahlian mencocokkan kata kunci dengan pengalaman dan sertifikasi; jumlah kecocokan bukan skor kompetensi.
 
-Teks bawaan dan konten publik yang sudah dipetakan memiliki terjemahan Indonesia/Inggris. Teks baru yang dimasukkan melalui panel admin perlu ditambahkan ke pasangan terjemahan di `language.js` agar ikut berubah saat pengunjung mengganti bahasa.
+Saat menggunakan domain Cloudflare khusus, perbarui URL canonical/Open Graph yang masih menunjuk ke `riojanuardi.github.io` di `index.html`.
 
 ## Menjalankan secara lokal
 
-Karena halaman memakai JavaScript modules, jalankan melalui web server lokal (misalnya ekstensi VS Code Live Server) atau hosting web; membuka `index.html` sebagai `file://` tidak mendukung modul di semua browser.
+Gunakan `npm run build` untuk membangun berkas statis terpilih ke `dist/`, lalu jalankan `npx wrangler pages dev dist` agar route `/api/content` berfungsi. Tanpa `APPS_SCRIPT_URL`, API lokal merespons `503` dan situs menampilkan konten fallback. Server statis biasa dapat dipakai untuk mengecek layout, tetapi tidak menjalankan Pages Function. Draf konsultasi tetap dapat disusun di browser dan tidak dikirim otomatis.
 
 ## Atribusi template asal
 

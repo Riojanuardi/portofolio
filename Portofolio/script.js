@@ -1,6 +1,6 @@
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-config.js";
 import { analyzeSkills } from "./skill-analysis.js";
 import { initializeLanguageSwitcher, translateText } from "./language.js";
+import { fetchPortfolioData } from "./portfolio-api.js";
 import {
     applySiteContent,
     DEFAULT_SITE_CONTENT,
@@ -29,7 +29,6 @@ const experienceFilters = [
     { id: "training", label: "Pelatihan", keywords: ["training", "trainer", "pelatihan"] },
     { id: "website", label: "Website", keywords: ["website", "web management"] }
 ];
-let supabaseClient = null;
 let experienceSearchQuery = "";
 let selectedExperienceCategory = "all";
 let workPreviewItems = [];
@@ -433,22 +432,6 @@ function httpUrl(value) {
     }
 }
 
-function showPartnerDirectoryMessage(statusText, message) {
-    const directory = document.querySelector(".partner-directory");
-    const tools = document.getElementById("partner-tools");
-    const container = document.getElementById("partner-grid");
-    const count = document.getElementById("partner-count");
-    const empty = document.getElementById("partner-empty");
-    if (directory) directory.hidden = false;
-    if (tools) tools.hidden = true;
-    if (container) container.replaceChildren();
-    if (count) count.textContent = translateText(statusText);
-    if (empty) {
-        empty.textContent = translateText(message);
-        empty.hidden = false;
-    }
-}
-
 function applyPartnerFilters() {
     const cards = Array.from(document.querySelectorAll(".partner-card"));
     const query = normalizeSearchValue(document.getElementById("partner-search-input")?.value);
@@ -485,7 +468,7 @@ function renderPartners(items) {
         const count = document.getElementById("partner-count");
         if (count) count.textContent = translateText("Belum ada mitra aktif");
         if (empty) {
-            empty.textContent = translateText("Belum ada mitra yang dipublikasikan. Profil dan situs mitra akan tampil di sini setelah disetujui melalui panel admin.");
+            empty.textContent = translateText("Belum ada mitra yang dipublikasikan. Profil dan situs mitra akan tampil di sini setelah diaktifkan di spreadsheet.");
             empty.hidden = false;
         }
         return;
@@ -528,59 +511,6 @@ function renderPartners(items) {
     applyPartnerFilters();
 }
 
-function isMissingPartnershipTable(error) {
-    return error?.code === "PGRST205" || /could not find the table/i.test(error?.message || "");
-}
-
-function isMissingBilingualColumn(error, column = "") {
-    return ["42703", "PGRST204"].includes(error?.code)
-        && (!column || new RegExp(`\\b${column}\\b`, "i").test(error?.message || ""));
-}
-
-async function loadPublicPartners(client) {
-    let { data, error } = await client
-        .from("portfolio_partners")
-        .select("id,name,category,description,translations,website_url,logo_url,sort_order")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .order("name", { ascending: true });
-
-    if (isMissingBilingualColumn(error, "translations")) {
-        console.warn("Kolom terjemahan mitra belum tersedia; profil dimuat tanpa field English.");
-        const legacyResult = await client
-            .from("portfolio_partners")
-            .select("id,name,category,description,website_url,logo_url,sort_order")
-            .eq("is_active", true)
-            .order("sort_order", { ascending: true })
-            .order("name", { ascending: true });
-        data = legacyResult.data;
-        error = legacyResult.error;
-        const status = document.getElementById("portfolio-data-status");
-        if (status) {
-            status.hidden = false;
-            status.textContent = translateText("Terjemahan English mitra memerlukan SUPABASE_BILINGUAL_MIGRATION.sql.");
-        }
-    }
-
-    if (error) {
-        console.error("Gagal memuat daftar mitra:", error);
-        if (isMissingPartnershipTable(error)) {
-            showPartnerDirectoryMessage(
-                "Direktori belum diaktifkan",
-                "Direktori mitra belum tersedia. Jalankan migrasi partnership di Supabase agar mitra yang disetujui dapat ditampilkan."
-            );
-        } else {
-            showPartnerDirectoryMessage(
-                "Daftar mitra tidak tersedia",
-                "Daftar mitra gagal dimuat saat ini. Silakan coba kembali nanti."
-            );
-        }
-        return;
-    }
-
-    renderPartners(data || []);
-}
-
 function enableRevealAnimations() {
     if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -595,7 +525,7 @@ function enableRevealAnimations() {
     }, { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
 
     document.querySelectorAll(
-    ".section-heading, .about-grid, .about-focus-card, .experience-filters, .skill-card, .experience-card, .work-media-card, .certification-brand, .partnership-purpose, .partnership-sector, .partnership-step, .partnership-value-card, .partner-directory, .partnership-invite, .contact-panel"
+    ".section-heading, .about-grid, .about-focus-card, .experience-filters, .skill-card, .experience-card, .work-media-card, .certification-brand, .network-clarity, .service-card, .service-process, .partnership-purpose, .partnership-sector, .partnership-step, .partnership-value-card, .partner-directory, .partnership-invite, .contact-panel"
     ).forEach((target, index) => {
         target.classList.add("reveal-on-scroll");
         target.style.transitionDelay = `${Math.min(index % 6, 4) * 70}ms`;
@@ -714,86 +644,23 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
-    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
-        try {
-            const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-            supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-            loadPublicPartners(supabaseClient);
-            const { data, error } = await supabaseClient
-                .from("portfolio_items")
-                .select("*")
-                .order("sort_order", { ascending: true })
-                .order("created_at", { ascending: true });
-
-            if (error) throw error;
-            const [
-                { data: providers, error: providerError },
-                { data: settings, error: settingsError },
-                { data: workMedia, error: workMediaError }
-            ] = await Promise.all([
-                supabaseClient.from("portfolio_providers").select("*").order("sort_order", { ascending: true }),
-                supabaseClient.from("portfolio_site_settings").select("content,content_en").eq("id", "main").maybeSingle(),
-                supabaseClient.from("portfolio_work_media").select("*")
-                    .eq("is_published", true)
-                    .order("sort_order", { ascending: true })
-                    .order("created_at", { ascending: false })
-            ]);
-            let resolvedSettings = settings;
-            if (isMissingBilingualColumn(settingsError, "content_en")) {
-                console.warn("Kolom pengaturan English belum tersedia; memuat pengaturan situs lama.");
-                const legacySettings = await supabaseClient.from("portfolio_site_settings")
-                    .select("content")
-                    .eq("id", "main")
-                    .maybeSingle();
-                if (legacySettings.error) throw legacySettings.error;
-                resolvedSettings = legacySettings.data;
-            }
-            const isMissingRelation = (error) => error && (
-                error.code === "PGRST205"
-                || error.code === "42P01"
-                || /could not find the table/i.test(error.message || "")
-            );
-            const missingRelations = [providerError, settingsError, workMediaError].filter(isMissingRelation);
-            const missingBilingualColumns = [providerError, settingsError, workMediaError]
-                .filter((error) => isMissingBilingualColumn(error));
-            const unexpectedError = [providerError, settingsError, workMediaError].find((error) =>
-                error && !isMissingRelation(error) && !isMissingBilingualColumn(error));
-            if (unexpectedError) {
-                throw unexpectedError;
-            }
-            applySiteContent(localizeSiteContent(
-                resolvedSettings?.content || DEFAULT_SITE_CONTENT,
-                resolvedSettings?.content_en
-            ));
-            const localizedItems = data.map((item) =>
-                localizePortfolioRecord(item, ["title", "organization", "category", "description"]));
-            renderSkills(localizedItems);
-            const experiences = localizedItems.filter((item) => item.kind === "experience");
-            renderExperiences(experiences);
-            renderWorkMedia(workMediaError ? [] : workMedia || [], experiences);
-            renderCertifications(localizedItems.filter((item) => item.kind === "certification"), providers || []);
-            if (missingRelations.length || missingBilingualColumns.length) {
-                const status = document.getElementById("portfolio-data-status");
-                if (status) {
-                    status.hidden = false;
-                    const messages = [];
-                    if (providerError || (settingsError && !isMissingBilingualColumn(settingsError, "content_en"))) {
-                        messages.push("pengelolaan brand dan profil memerlukan SUPABASE_PREVIEW_MIGRATION.sql");
-                    }
-                    if (workMediaError) messages.push("galeri dokumentasi kerja memerlukan SUPABASE_MEDIA_MIGRATION.sql");
-                    if (missingBilingualColumns.length) {
-                        messages.push("field terjemahan English memerlukan SUPABASE_BILINGUAL_MIGRATION.sql");
-                    }
-                    status.textContent = translateText(`Konten utama dimuat, tetapi ${messages.join(" serta ")}.`);
-                }
-            }
-        } catch (error) {
-            console.error("Gagal memuat data portofolio dari Supabase:", error);
-            const status = document.getElementById("portfolio-data-status");
-            if (status) {
-                status.hidden = false;
-                status.textContent = translateText("Data terbaru belum dapat dimuat. Konten bawaan ditampilkan; periksa kembali informasi sebelum mengandalkannya.");
-            }
+    try {
+        const { items, providers, settings, partners, workMedia } = await fetchPortfolioData();
+        applySiteContent(localizeSiteContent(settings.content || DEFAULT_SITE_CONTENT, settings.content_en));
+        const localizedItems = items.map((item) =>
+            localizePortfolioRecord(item, ["title", "organization", "category", "description"]));
+        renderSkills(localizedItems);
+        const experiences = localizedItems.filter((item) => item.kind === "experience");
+        renderExperiences(experiences);
+        renderWorkMedia(workMedia, experiences);
+        renderCertifications(localizedItems.filter((item) => item.kind === "certification"), providers);
+        renderPartners(partners);
+    } catch (error) {
+        console.error("Gagal memuat data portofolio dari Google Sheets:", error);
+        const status = document.getElementById("portfolio-data-status");
+        if (status) {
+            status.hidden = false;
+            status.textContent = translateText("Data terbaru belum dapat dimuat. Konten bawaan ditampilkan; periksa koneksi Google Sheets dan konfigurasi Cloudflare.");
         }
     }
 

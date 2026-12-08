@@ -1,55 +1,84 @@
-# Panduan Admin Portofolio
+# Panduan Admin dan Migrasi Spreadsheet
 
-Portofolio memakai Supabase untuk menyimpan perubahan secara online. Pengunjung dapat membaca konten publik dan direktori mitra; untuk partnership baru, tombol di situs membuka WhatsApp secara langsung, bukan formulir web. Hanya akun admin yang dapat mengubah konten atau membaca riwayat formulir lama. Perubahan data dan unggahan gambar dibatasi oleh Row Level Security.
+Portofolio memakai Google Sheets sebagai database konten. Google Apps Script menyediakan API baca publik; Cloudflare Pages Function meneruskannya melalui `/api/content`. Pengelolaan dilakukan langsung di spreadsheet, bukan lewat form admin situs.
 
-## Menyiapkan Supabase
+## 1. Buat spreadsheet dan Apps Script
 
-1. Buat project Supabase milik sendiri.
-2. Buka **SQL Editor**, jalankan seluruh isi `SUPABASE_SETUP.sql`. Skrip membuat tabel, kebijakan akses, bucket berkas publik-baca/admin-unggah, dan data awal pengalaman serta sertifikasi. Skill dianalisis otomatis dari kedua jenis data tersebut. Data awal tidak diduplikasi jika tabel sudah berisi item.
-3. Jalankan `SUPABASE_PARTNERSHIP_MIGRATION.sql` untuk membuat direktori mitra dan riwayat formulir lama dengan Row Level Security. Pengunjung dapat membaca mitra aktif, tetapi tidak dapat menulis pengajuan ke database; kontak partnership baru dilakukan melalui WhatsApp. Jika migrasi formulir sebelumnya sudah pernah dijalankan, jalankan kembali berkas migrasi yang telah diperbarui ini agar izin kirim publik dicabut. Riwayat yang sudah ada tetap dapat dibaca/dikelola admin.
-4. Jalankan `SUPABASE_MEDIA_MIGRATION.sql` untuk menambahkan galeri dokumentasi kerja dan bucket video. Item draft tidak muncul di galeri publik, dan hanya admin yang dapat mengubah data atau mengunggah file. Bucket media bersifat publik agar gambar/video yang dipublikasikan dapat dibuka; jangan unggah materi rahasia karena URL file bukan mekanisme privasi.
-5. Jalankan `SUPABASE_BILINGUAL_MIGRATION.sql` untuk menambahkan penyimpanan teks English pada profil situs, pengalaman/sertifikasi, direktori mitra, dan dokumentasi.
-6. Buka **Project Settings → API** dan salin Project URL dan anon/public key ke `supabase-config.js`:
+1. Buat Google Spreadsheet baru dan biarkan akses berbagi tetap **Restricted**.
+2. Dari spreadsheet, pilih **Extensions → Apps Script**.
+3. Ganti isi `Code.gs` dengan [`apps-script/Code.gs`](./apps-script/Code.gs), lalu simpan.
+4. Di Apps Script, jalankan `setupPortfolioSpreadsheet` dan setujui izin yang diminta. Fungsi ini membuat tab dan header yang diperlukan; URL spreadsheet akan tercatat di log.
+5. Buka **Project Settings → Script Properties**, tambahkan:
 
-   ```js
-   export const SUPABASE_URL = "https://PROJECT_REF.supabase.co";
-   export const SUPABASE_ANON_KEY = "ANON_PUBLIC_KEY";
-   ```
+   | Property | Value |
+   | --- | --- |
+   | `SUPABASE_URL` | URL project lama, dapat dilihat di `supabase-config.js` |
+   | `SUPABASE_ANON_KEY` | anon/public key lama dari `supabase-config.js` |
 
-   Anon key memang dipakai di browser. Jangan pernah menaruh `service_role` key di file situs.
-7. Di **Authentication → Users**, buat akun admin dengan email dan kata sandi yang kuat. Jangan aktifkan pendaftaran publik untuk situs ini.
-8. Salin User UID akun tersebut, lalu jalankan di SQL Editor:
+   Jangan gunakan atau menyalin `service_role` key. Key publik hanya dipakai server Apps Script untuk menyalin data yang memang bisa dibaca pengunjung.
 
-   ```sql
-   insert into public.portfolio_admins (user_id)
-   values ('9185beb1-860c-4f21-b4a0-52b31815b9f9');
-   ```
+6. Jalankan `migratePublicSupabaseData` satu kali. Fungsi ini menimpa isi tab target dengan snapshot dari Supabase; periksa jumlah baris di **Execution log** sebelum melanjutkan. Import beberapa tabel tidak bersifat transaksional, jadi jika proses gagal di tengah, perbaiki penyebabnya lalu jalankan ulang. Jika gagal, data Supabase tidak dihapus—periksa URL, key publik, izin baca, dan apakah tabel migrasi lama masih aktif.
 
-9. Di konfigurasi URL Auth Supabase, masukkan alamat situs publik dan alamat halaman admin, misalnya `https://nama-situs.example/admin.html`, ke daftar URL yang diizinkan.
-10. Terbitkan berkas situs ke hosting. Buka `/admin.html` dan masuk dengan akun admin tadi. Tab **Pengalaman & sertifikasi** mengelola item dan bukti sertifikat; **Dokumentasi kerja** mengelola foto/video hasil kegiatan yang ditautkan ke pengalaman, status draft/publikasi, teks alternatif, caption, dan urutan; **Brand penyedia** mengelola brand sertifikasi; **Partnership** mengelola mitra serta riwayat pengajuan dari formulir versi lama; **Profil & tampilan** mengubah teks, tautan, foto profil, video perkenalan, animasi logo, dan CV. Tautan sosial di beranda dan resume memakai ikon dari nama/URL (WhatsApp, LinkedIn, Instagram, Telegram, Website, dan Email jika alamat email ditambahkan). Media profil akan langsung tampil setelah disimpan; dokumentasi kerja hanya tampil di galeri jika opsi publikasi diaktifkan. Media tersimpan di bucket publik, jadi status draft hanya menyembunyikan item dari galeri, bukan mengamankan URL file. Jangan unggah materi rahasia. Di tab Partnership, admin dapat mengatur nama, logo, kategori, deskripsi, link website, urutan, dan status publikasi mitra. Isi deskripsi dengan fakta yang boleh dibagikan: peran masing-masing pihak, bentuk kolaborasi, dan nilai yang memang disepakati; jangan menuliskan klaim hasil yang belum terverifikasi. Masukkan URL situs publik resmi mitra, bukan tautan dashboard atau panel admin. Mitra aktif yang disetujui akan tampil di direktori publik; tombol **Kunjungi situs mitra** membuka situs resmi tersebut pada tab baru. Pengajuan baru menghubungi Rio langsung melalui WhatsApp dan tidak masuk ke inbox admin. Field English tersedia untuk teks profil, pengalaman/sertifikasi, mitra, serta dokumentasi; periksa dan koreksi saran English sebelum menyimpan. Nama diri, nama resmi perusahaan/brand, dan URL dibagikan di kedua bahasa. Terjemahan dinamis tidak dibuat otomatis untuk teks baru, jadi isi padanan English agar konten tersebut tampil konsisten saat pengunjung memilih English. Gambar/PDF dibatasi hingga 10 MB; video MP4/WebM hingga 50 MB. Gunakan media yang sudah dikompres dan pastikan tidak memuat kredensial, data pelanggan, atau informasi internal.
+Import hanya mencakup data yang dapat dibaca secara publik: pengalaman/sertifikasi, penyedia, pengaturan situs, mitra aktif, serta dokumentasi terpublikasi. Riwayat pengajuan partnership lama, mitra nonaktif, dan dokumentasi draft tidak dibaca oleh key publik dan tidak ikut diimpor. Simpan/export data privat secara terpisah jika memang perlu dipertahankan.
 
-Data lama dengan URL situs tidak valid tetap dapat menampilkan profil mitra, tetapi tautan dan pesan placeholder-nya disembunyikan dari pengunjung. Perbaiki URL resmi melalui panel admin sebelum menerbitkan atau mengaktifkan kembali profil tersebut.
+## 2. Periksa dan kelola spreadsheet
 
-### Project yang sudah memakai setup versi sebelumnya
+Tab yang dibuat:
 
-Jalankan `SUPABASE_PREVIEW_MIGRATION.sql` sekali di SQL Editor untuk dukungan sertifikat dan pengaturan situs. Jalankan `SUPABASE_PARTNERSHIP_MIGRATION.sql` untuk membuat tabel direktori mitra dan riwayat formulir lama serta mencabut izin pengiriman formulir publik dari versi sebelumnya. Jalankan `SUPABASE_MEDIA_MIGRATION.sql` untuk galeri kegiatan dan unggahan video. Terakhir, jalankan `SUPABASE_BILINGUAL_MIGRATION.sql` untuk menambahkan penyimpanan konten English. Migrasi aman dijalankan kembali; tidak perlu menghapus tabel atau mengulang seed.
+- `portfolio_items`: pengalaman, keahlian, dan sertifikasi.
+- `portfolio_providers`: brand/penyedia sertifikasi.
+- `portfolio_site_settings`: pengaturan profil dan teks situs.
+- `portfolio_partners`: direktori mitra; hanya `is_active = TRUE` yang tampil.
+- `portfolio_work_media`: galeri kerja; hanya `is_published = TRUE` yang tampil.
 
-SQL memberi akses baca publik hanya untuk mitra aktif. Akses tulis direktori dan pengelolaan riwayat pengajuan dibatasi ke user ID yang ada di `portfolio_admins`; role `anon` tidak mendapat izin insert. Jangan menambahkan kebijakan tulis untuk `anon` atau menaruh service-role key di frontend.
+Edit sel setelah baris header. Jangan mengganti nama tab atau header. Pertahankan `id` yang sudah ada saat mengedit baris. Urutan tampil memakai `sort_order` (angka lebih kecil lebih dahulu). Kolom `translations` berisi JSON untuk teks English; `content` dan `content_en` berisi objek JSON seluruh pengaturan situs. Gunakan editor teks JSON dan pastikan tanda kurung serta tanda kutipnya valid.
 
-## Checklist sebelum publikasi
+Spreadsheet tetap private di akun Google Anda. API publik hanya mengembalikan tab/kolom portofolio yang ditentukan di Apps Script. Jangan menambah data rahasia ke data publik tersebut. Edit yang disimpan dapat memerlukan sekitar satu menit untuk terlihat karena cache Cloudflare.
 
-- Periksa nama, jabatan, ringkasan profil, nomor WhatsApp, email, serta tautan LinkedIn dan media sosial pada beranda dan resume.
-- Uji tombol bahasa Indonesia/English di beranda dan resume. Periksa dan lengkapi field English untuk semua teks dinamis yang telah diubah di panel admin.
-- Lengkapi deskripsi tiap pengalaman dengan periode, peran, ruang lingkup, teknologi, dan hasil yang benar-benar dapat dibagikan. Tahun mulai dan berakhir wajib diisi; bulan mulai dan berakhir bersifat opsional. Jika bulan dipilih, periode ditampilkan dalam format bulan dan tahun. Pengalaman diurutkan berdasarkan periode terbaru; angka urutan yang lebih kecil mengatur prioritas jika periodenya sama.
-- Pastikan tanggal serta masa berlaku sertifikasi sesuai bukti. Jangan menyebut sertifikat masih berlaku jika tanggal kedaluwarsanya belum diverifikasi.
-- Periksa caption, teks alternatif, dan izin penggunaan seluruh foto/video. Jangan unggah kredensial, data pelanggan, atau materi internal; status draft tidak membuat file privat.
-- Untuk kemitraan, gunakan hanya nama, logo, deskripsi, dan URL situs resmi yang sudah disetujui untuk publikasi. Jangan tampilkan tautan dashboard atau mengklaim hasil yang belum diverifikasi.
-- Buka beranda, resume, dan halaman kontak di desktop serta ponsel; uji setiap tautan dan tombol, pratinjau media, serta tombol cetak resume sebelum membagikan situs.
+## 3. Deploy Apps Script read-only
 
-Untuk menampilkan email sebagai tautan kontak, tambahkan tautan sosial dengan nama `Email` dan URL `mailto:alamat@domain.com`. URL email hanya diterima untuk entri bernama Email; tautan sosial lainnya harus menggunakan URL situs yang valid.
+1. Di Apps Script pilih **Deploy → New deployment → Web app**.
+2. Jalankan sebagai akun Anda (**Execute as: Me**).
+3. Atur akses ke **Anyone** agar situs publik bisa membaca konten. Kode hanya menyediakan `doGet`; jangan menambahkan handler tulis atau membagikan spreadsheet.
+4. Deploy dan salin URL Web App yang berakhiran `/exec`.
 
-## Analisis keahlian
+Apps Script membagikan data portofolio publik; ini tidak menjadikan spreadsheet dapat dibuka publik. Jangan tambahkan tab pribadi ke daftar yang dibaca di `doGet`.
 
-Area keahlian menghubungkan kata kunci pada pengalaman dan sertifikasi. Jumlah kecocokan hanya konteks untuk menelusuri bukti; angka tersebut bukan nilai, skor kompetensi, hasil tes, atau level resmi vendor. Menambahkan atau mengubah pengalaman dan sertifikasi akan memperbarui analisis.
+## 4. Sambungkan ke Cloudflare Pages
 
-Alamat rinci dan nomor telepon tidak ditampilkan sebagai teks di portofolio. Tombol WhatsApp tetap membuka percakapan untuk kebutuhan kontak.
+1. Hubungkan **private** repository GitHub ke Cloudflare Pages (atau unggah repository melalui GitHub setelah meninjau isi folder). README mempertahankan ketentuan lisensi template asal yang melarang distribusi template untuk diunduh di situs lain; jangan menjadikan repository ini publik tanpa memastikan izin yang sesuai.
+2. Pilih preset **None**, isi build command `npm run build`, dan isi build output directory `dist`.
+3. Di **Settings → Variables and Secrets**, tambahkan `APPS_SCRIPT_URL` dengan URL `/exec` tadi. Terapkan untuk Production dan Preview; redeploy setelah mengubah variable.
+4. Pastikan route `https://DOMAIN/api/content` mengembalikan JSON dengan properti `items`, `providers`, `settings`, `partners`, dan `workMedia`.
+5. Uji beranda, `resume.html`, dan `admin.html`. Sesudah domain final diketahui, ubah canonical/Open Graph URL di `index.html` dari domain GitHub lama ke domain baru.
+
+Cloudflare Pages Function di [`functions/api/content.js`](./functions/api/content.js) adalah proxy same-origin untuk menghindari masalah CORS pada endpoint Apps Script. Jangan menghapusnya jika situs tetap menggunakan Google Sheets.
+
+## Catatan file media dan penonaktifan Supabase
+
+Spreadsheet hanya menyimpan metadata dan URL, bukan byte gambar/video/PDF. Importer tidak menyalin berkas. Beberapa URL yang sekarang tersimpan mungkin menunjuk ke Supabase Storage; jangan menghapus atau menonaktifkan project Supabase sebelum semua URL media tersebut dipindahkan ke file situs/hosting lain, diperbarui di spreadsheet, dan diuji di Cloudflare Pages.
+
+Data lokal di `img/` tetap menjadi bagian dari situs. File gambar/video/PDF baru sebaiknya ditempatkan di folder situs dan diberi URL relatif seperti `img/nama-file.jpg`, atau di layanan media publik lain yang Anda kendalikan.
+
+## GitHub dan file lokal
+
+Folder kerja ini disiapkan sebagai repository Git lokal, tanpa commit atau remote GitHub. File `.gitignore` menghindari file rahasia dan cache lokal. README menyertakan lisensi template asal yang membatasi distribusi untuk diunduh; pilih **private repository** kecuali Anda memiliki izin untuk memublikasikan source. Setelah meninjau perubahan, buat repository GitHub **private** yang kosong, lalu dari terminal di folder ini jalankan:
+
+```powershell
+git add .
+git status
+git commit -m "Prepare portfolio for Sheets and Cloudflare Pages"
+git branch -M main
+git remote add origin https://github.com/USERNAME/REPOSITORY.git
+git push -u origin main
+```
+
+Ganti URL contoh dengan repository milik Anda. Jangan commit token, password, file environment, atau data spreadsheet privat.
+
+## Menjalankan dan menguji secara lokal
+
+Build command menyalin hanya berkas situs dan `img/` ke `dist/`; file konfigurasi migrasi, Apps Script, dan dokumentasi admin tidak diterbitkan sebagai aset website. Untuk menguji route API lokal, jalankan `npm run build`, salin `.dev.vars.example` menjadi `.dev.vars`, isi URL Web App `/exec`, lalu jalankan `npx wrangler pages dev dist`. File `.dev.vars` dan `dist/` diabaikan Git. Tanpa variable tersebut, route `/api/content` merespons `503`; situs akan menampilkan konten statis awal dan status bahwa API belum terhubung.
+
+File `SUPABASE_*.sql` dipertahankan sebagai arsip skema lama; jangan jalankan untuk setup baru.
+
+Area keahlian dihitung dari kata kunci pada pengalaman dan sertifikasi; jumlah bukti bukan skor kompetensi. Partnership dan formulir konsultasi tidak menyimpan pengajuan ke database. Alat Signal → Scope hanya menyusun ringkasan berdasarkan pilihan pengunjung di browser; alat ini tidak memindai jaringan atau mendiagnosis penyebab. Ringkasan hanya disalin ke brief atas tindakan pengunjung. Form konsultasi menyusun draf secara lokal; pengunjung meninjau draf lalu memilih sendiri untuk membuka WhatsApp atau email.

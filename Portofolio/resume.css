@@ -1,11 +1,11 @@
 :root {
     color-scheme: light;
     --ink: #172534;
-    --muted: #647384;
-    --line: #dce3e9;
-    --accent: #136b68;
+    --muted: #64705e;
+    --line: #dce3d3;
+    --accent: #5e7828;
     --paper: #fff;
-    --canvas: #edf1f4;
+    --canvas: #eff2e7;
 }
 
 * { box-sizing: border-box; }
@@ -18,7 +18,7 @@ body {
 }
 
 a { color: var(--accent); }
-a:hover { color: #0c4e4c; }
+a:hover { color: #405719; }
 
 .resume-controls {
     width: min(940px, calc(100% - 32px));
@@ -66,7 +66,7 @@ a:hover { color: #0c4e4c; }
     cursor: pointer;
 }
 
-.print-button:hover { background: #0c4e4c; }
+.print-button:hover { background: #405719; }
 .print-button:focus-visible, a:focus-visible { outline: 3px solid #e8ad4c; outline-offset: 3px; }
 
 .resume-sheet {
@@ -111,7 +111,7 @@ a:hover { color: #0c4e4c; }
 h1, h2, h3, p { margin-top: 0; }
 h1 {
     margin-bottom: 3px;
-    font: 800 clamp(2rem, 5vw, 2.8rem)/1.12 "Manrope", "Segoe UI", sans-serif;
+    font: 700 clamp(2rem, 5vw, 2.8rem)/1.12 "Space Grotesk", "Manrope", "Segoe UI", sans-serif;
     letter-spacing: -.045em;
 }
 
@@ -123,7 +123,7 @@ h1 {
 .resume-section { margin-top: 26px; }
 .resume-section > h2 {
     margin-bottom: 12px;
-    font: 800 1rem/1.3 "Manrope", "Segoe UI", sans-serif;
+    font: 700 1rem/1.3 "Space Grotesk", "Manrope", "Segoe UI", sans-serif;
     letter-spacing: .035em;
 }
 
@@ -169,11 +169,11 @@ h1 {
     padding: 12px 14px;
     border: 1px solid var(--line);
     border-radius: 9px;
-    background: linear-gradient(145deg, #fff, #f7fafb);
+    background: linear-gradient(145deg, #fff, #f7f9f2);
     break-inside: avoid;
     transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
-.skill-item:hover { transform: translateY(-3px); border-color: #9abfbc; box-shadow: 0 10px 24px rgb(23 37 52 / 8%); }
+.skill-item:hover { transform: translateY(-3px); border-color: #b8ca8b; box-shadow: 0 10px 24px rgb(23 37 52 / 8%); }
 .skill-item h3 { margin: 0 0 4px; font-size: .9rem; }
 .skill-evidence { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; }
 .skill-evidence a, .skill-evidence span { color: #4d6071; font-size: .8rem; }
@@ -187,7 +187,7 @@ h1 {
     break-inside: avoid;
     transition: transform 200ms ease, border-color 200ms ease;
 }
-.certificate-item:hover { transform: translateY(-2px); border-color: #9abfbc; }
+.certificate-item:hover { transform: translateY(-2px); border-color: #b8ca8b; }
 .certificate-title { margin: 0; font-size: .9rem; font-weight: 700; }
 .certificate-meta { margin: 2px 0 0; color: var(--muted); font-size: .82rem; }
 .certificate-link { display: inline-block; margin-top: 3px; font-size: .8rem; }

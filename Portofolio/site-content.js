@@ -3,14 +3,14 @@ import { getLanguage, translateText } from "./language.js";
 export const DEFAULT_SITE_CONTENT = {
     name: "Rio Januardi Putra",
     eyebrow: "NETWORK ENGINEER / TERBUKA UNTUK PELUANG",
-    role: "Network Engineer · Data Center & Network Security",
-    metaDescription: "Portofolio Rio Januardi Putra, Network Engineer dengan pengalaman di bidang jaringan, data center, keamanan jaringan, SecOps, dan pelatihan teknis.",
-    heroDescription: "Fokus saya mencakup implementasi dan dukungan jaringan serta infrastruktur data center, network access control (NAC), operasi keamanan, dan pelatihan teknis.",
+    role: "Network Engineer · Network & Data Center Infrastructure",
+    metaDescription: "Portofolio Rio Januardi Putra, Network Engineer di bidang jaringan dan infrastruktur data center. Terbuka untuk peluang profesional, layanan IT, pelatihan, dan bimbingan teknis.",
+    heroDescription: "Saya menangani implementasi dan dukungan infrastruktur jaringan serta data center. Pengalaman saya juga mencakup network access control (NAC), dukungan operasi keamanan, dan pelatihan teknis.",
     heroFocus: ["Networking", "Data Center", "Network Security & SecOps"],
     visualCaption: "NETWORKING • DATA CENTER • SECURITY",
     visualNoteTitle: "Terbuka untuk peluang",
     visualNoteText: "Karier dan kolaborasi di bidang infrastruktur IT",
-    heroContactLabel: "Diskusikan peluang kerja & kolaborasi",
+    heroContactLabel: "Diskusikan kebutuhan",
     heroExperienceLabel: "Lihat pengalaman",
     heroExperienceStatLabel: "pengalaman & proyek",
     heroCertificationStatLabel: "sertifikasi & pelatihan",
@@ -21,10 +21,10 @@ export const DEFAULT_SITE_CONTENT = {
     logoAnimationUrl: "img/Animasi.mp4",
     resumeUrl: "",
     aboutEyebrow: "01 / PROFIL",
-    aboutTitle: "Menjaga infrastruktur tetap andal, aman, dan siap berkembang.",
+    aboutTitle: "Menghubungkan kebutuhan operasional dengan langkah teknis yang jelas.",
     aboutParagraphs: [
-        "Saya bekerja di bidang jaringan dan infrastruktur data center, termasuk network access control (NAC) dan dukungan operasi keamanan. Saya berkolaborasi dengan tim teknis untuk membantu menjaga layanan tetap andal.",
-        "Saya juga pernah menjadi trainer networking. Saat ini saya terbuka untuk peluang kerja di bidang jaringan dan infrastruktur IT, serta kolaborasi teknis yang relevan."
+        "Saya bekerja di bidang jaringan dan infrastruktur data center, dengan pengalaman pada implementasi, pemeliharaan, migrasi, network access control (NAC), serta dukungan operasi keamanan. Saya terbiasa berkolaborasi dengan tim teknis dan mendukung pekerjaan yang memerlukan koordinasi serta dokumentasi.",
+        "Saya juga memiliki pengalaman sebagai trainer networking. Saya terbuka untuk peluang profesional, layanan teknis, pelatihan, dan bimbingan yang sesuai dengan kompetensi serta ruang lingkup yang disepakati."
     ],
     aboutLinkLabel: "Terhubung di LinkedIn",
     aboutLinkUrl: "https://www.linkedin.com/in/rio-januardi-putra-363392308/",
@@ -32,6 +32,7 @@ export const DEFAULT_SITE_CONTENT = {
     navSkills: "Keahlian",
     navExperience: "Pengalaman",
     navCertifications: "Sertifikasi",
+    navServices: "Layanan",
     navPartnership: "Kemitraan",
     navContact: "Kontak",
     skillsEyebrow: "03 / KEAHLIAN",
@@ -41,17 +42,17 @@ export const DEFAULT_SITE_CONTENT = {
     skillsDisclaimer: "Jumlah bukti bukan skor kompetensi; rincian pekerjaan dan sertifikat menjadi acuan utama.",
     experienceEyebrow: "02 / PENGALAMAN & PROYEK",
     experienceTitle: "Kontribusi di beragam lingkungan kerja.",
-    experienceDescription: "Telusuri pengalaman berdasarkan bidang untuk melihat peran dan lingkup pekerjaan yang relevan.",
+    experienceDescription: "Jelajahi pengalaman berdasarkan bidang untuk meninjau peran, periode, dan lingkup kontribusi yang tercatat.",
     certificationEyebrow: "04 / SERTIFIKASI",
     certificationTitle: "Sertifikasi dan pelatihan teknis",
     certificationDescription: "Pilih penyedia untuk melihat sertifikasi dan pelatihan yang tercantum di portofolio.",
     certificationNote: "Untuk detail masa berlaku atau verifikasi sertifikat, silakan hubungi saya secara langsung.",
-    partnershipEyebrow: "05 / KEMITRAAN",
+    partnershipEyebrow: "06 / KEMITRAAN",
     partnershipTitle: "Kolaborasi yang memberi nilai bagi kedua pihak.",
     partnershipDescription: "Lihat profil mitra yang telah disetujui untuk ditampilkan. Peluang kolaborasi baru dibahas berdasarkan kebutuhan, peran, dan manfaat yang disepakati bersama.",
-    contactEyebrow: "06 / HUBUNGI SAYA",
+    contactEyebrow: "07 / HUBUNGI SAYA",
     contactTitle: "Mari bicarakan peluang berikutnya.",
-    contactDescription: "Untuk peluang kerja, kebutuhan jaringan dan infrastruktur, pelatihan, atau kemitraan teknologi, hubungi saya melalui WhatsApp dan sertakan konteks yang ingin dibahas.",
+    contactDescription: "Untuk peluang profesional, konsultasi jaringan dan infrastruktur, pelatihan, atau kolaborasi, kirim ringkasan konteks melalui WhatsApp atau email. Hindari menyertakan kredensial maupun data sensitif.",
     contactButtonLabel: "Hubungi melalui WhatsApp",
     contactSocialTitle: "Temukan saya di",
     footerTagline: "Jaringan andal dimulai dari kolaborasi yang tepat.",
@@ -64,6 +65,17 @@ export const DEFAULT_SITE_CONTENT = {
         { name: "Website", url: "https://riojanuardiputra.blogspot.com/" }
     ]
 };
+
+export const PORTFOLIO_EMAIL = "riojanuardiputra@gmail.com";
+
+export function ensurePortfolioEmailContact(links = []) {
+    const emailUrl = `mailto:${PORTFOLIO_EMAIL}`;
+    const existing = Array.isArray(links) ? links : [];
+    if (existing.some((link) => String(link?.url ?? "").trim().toLowerCase() === emailUrl)) {
+        return existing;
+    }
+    return [...existing, { name: PORTFOLIO_EMAIL, url: emailUrl }];
+}
 
 export function localizeWhatsAppUrl(value = "", language = getLanguage(), message = null) {
     try {
@@ -319,7 +331,7 @@ export function sortPortfolioExperiences(items) {
 
 export function normalizeSiteMetaDescription(value = "") {
     const text = String(value ?? "");
-    if (/pengalaman infrastruktur jaringan, data center, dan cybersecurity/i.test(text)) {
+    if (/pengalaman infrastruktur jaringan, data center, dan cybersecurity|network engineer.*network infrastructure.*data center operations|rio januardi putra.*network engineer.*jaringan.*data center.*dukungan it/i.test(text)) {
         return DEFAULT_SITE_CONTENT.metaDescription;
     }
     return text;
@@ -451,6 +463,7 @@ const textTargets = {
     navSkills: '.nav-links a[href="#skills"]',
     navExperience: '.nav-links a[href="#experience"]',
     navCertifications: '.nav-links a[href="#certifications"]',
+    navServices: '.nav-links a[href="#services"]',
     navPartnership: '.nav-links a[href="#partnerships"]',
     navContact: ".nav-links .nav-contact"
 };
@@ -504,8 +517,8 @@ export function applySiteContent(content = {}) {
         experienceEyebrow: "02",
         skillsEyebrow: "03",
         certificationEyebrow: "04",
-        partnershipEyebrow: "05",
-        contactEyebrow: "06"
+        partnershipEyebrow: "06",
+        contactEyebrow: "07"
     };
     Object.entries(sectionOrder).forEach(([key, number]) => {
         settings[key] = String(settings[key]).replace(/^\s*\d+\s*\/\s*/, `${number} / `);
@@ -532,7 +545,7 @@ export function applySiteContent(content = {}) {
         settings.skillsNote = DEFAULT_SITE_CONTENT.skillsNote;
         settings.skillsDisclaimer = DEFAULT_SITE_CONTENT.skillsDisclaimer;
     }
-    if (/^(hubungi via whatsapp|diskusikan peluang)$/i.test(settings.heroContactLabel)) {
+    if (/^(hubungi via whatsapp|diskusikan peluang|diskusikan peluang kerja & kolaborasi)$/i.test(settings.heroContactLabel)) {
         settings.heroContactLabel = DEFAULT_SITE_CONTENT.heroContactLabel;
     }
     if (/^jelajahi pengalaman$/i.test(settings.heroExperienceLabel)) {
@@ -542,7 +555,7 @@ export function applySiteContent(content = {}) {
         settings.portraitUrl = DEFAULT_SITE_CONTENT.portraitUrl;
     }
     settings.metaDescription = normalizeSiteMetaDescription(settings.metaDescription);
-    if (/^(saya menangani implementasi dan dukungan jaringan serta infrastruktur data center\. pengalaman saya juga mencakup network access control, operasi keamanan, dan pelatihan networking\.|saya membangun dan merawat infrastruktur jaringan yang andal)/i.test(settings.heroDescription)) {
+    if (/^(fokus saya mencakup implementasi dan dukungan jaringan serta infrastruktur data center|saya menangani implementasi dan dukungan jaringan serta infrastruktur data center\. pengalaman saya juga mencakup network access control|i focus on implementing and supporting network and data center infrastructure|my focus includes.*network.*data center infrastructure|network engineer.*network infrastructure.*data center)/i.test(settings.heroDescription)) {
         settings.heroDescription = DEFAULT_SITE_CONTENT.heroDescription;
     }
     if (/^networks that keep you connected$/i.test(settings.visualCaption)) {
@@ -564,12 +577,15 @@ export function applySiteContent(content = {}) {
     if (/enterprise, layanan publik, data center|beberapa organisasi dan lingkungan kerja/i.test(settings.experienceDescription)) {
         settings.experienceDescription = DEFAULT_SITE_CONTENT.experienceDescription;
     }
-    if (/teknologi yang andal berawal dari fondasi yang kuat|teknologi yang bekerja baik dimulai dari fondasi yang tepat/i.test(settings.aboutTitle)) {
+    if (/teknologi yang andal berawal dari fondasi yang kuat|teknologi yang bekerja baik dimulai dari fondasi yang tepat|menjaga infrastruktur tetap andal, aman, dan siap berkembang|keeping infrastructure reliable, secure, and ready to grow/i.test(settings.aboutTitle)) {
         settings.aboutTitle = DEFAULT_SITE_CONTENT.aboutTitle;
     }
     if (Array.isArray(settings.aboutParagraphs)
-        && (/profesional it yang senang menangani kebutuhan jaringan|saya adalah network engineer dengan pengalaman dalam implementasi dan dukungan jaringan/i.test(settings.aboutParagraphs[0] || ""))) {
+        && (/profesional it yang senang menangani kebutuhan jaringan|saya adalah network engineer dengan pengalaman dalam implementasi dan dukungan jaringan|saya bekerja di bidang jaringan dan infrastruktur data center|i work in networking and data center infrastructure/i.test(settings.aboutParagraphs[0] || ""))) {
         settings.aboutParagraphs = DEFAULT_SITE_CONTENT.aboutParagraphs;
+    }
+    if (/^telusuri pengalaman berdasarkan bidang untuk melihat peran dan lingkup pekerjaan yang relevan\.?$|^explore experience by area to review relevant roles and responsibilities\.?$/i.test(settings.experienceDescription)) {
+        settings.experienceDescription = DEFAULT_SITE_CONTENT.experienceDescription;
     }
     if (/persentase|lihat pengalaman dan sertifikasi yang berkaitan dengan setiap area teknis/i.test(settings.skillsDescription)) {
         settings.skillsDescription = DEFAULT_SITE_CONTENT.skillsDescription;
@@ -595,10 +611,10 @@ export function applySiteContent(content = {}) {
     if (/^ada peluang atau kebutuhan it\?$/i.test(settings.contactTitle)) {
         settings.contactTitle = DEFAULT_SITE_CONTENT.contactTitle;
     }
-    if (/rekrutmen, konsultasi, kolaborasi|kirim pesan dan ceritakan konteks/i.test(settings.contactDescription)) {
+    if (/rekrutmen, konsultasi, kolaborasi|kirim pesan dan ceritakan konteks|melalui whatsapp dan sertakan konteks|whatsapp.*include the context/i.test(settings.contactDescription)) {
         settings.contactDescription = DEFAULT_SITE_CONTENT.contactDescription;
     }
-    if (/cyber security/i.test(settings.role)) {
+    if (/cyber security|network engineer\s*[·-]\s*data center\s*&\s*network security/i.test(settings.role)) {
         settings.role = DEFAULT_SITE_CONTENT.role;
     }
     if (/saya membantu membangun, mengoperasikan/i.test(settings.heroDescription)) {
@@ -733,6 +749,28 @@ export function applySiteContent(content = {}) {
     const heroContact = document.querySelector(".hero-actions .button-primary");
     if (contactLink) contactLink.href = localizeWhatsAppUrl(settings.whatsappUrl);
     if (heroContact) heroContact.href = localizeWhatsAppUrl(settings.whatsappUrl);
+    const serviceLinks = document.querySelectorAll(".service-link[data-whatsapp-message-id][data-whatsapp-message-en]");
+    if (serviceLinks.length) {
+        let serviceWhatsAppUrl;
+        try {
+            serviceWhatsAppUrl = new URL(settings.whatsappUrl);
+        } catch {
+            console.error("URL WhatsApp layanan tidak valid.");
+        }
+        if (serviceWhatsAppUrl
+            && ["http:", "https:"].includes(serviceWhatsAppUrl.protocol)
+            && ["wa.me", "api.whatsapp.com"].includes(serviceWhatsAppUrl.hostname)) {
+            serviceLinks.forEach((link) => {
+                const message = getLanguage() === "en"
+                    ? link.dataset.whatsappMessageEn
+                    : link.dataset.whatsappMessageId;
+                link.href = localizeWhatsAppUrl(serviceWhatsAppUrl.href, getLanguage(), message);
+            });
+        } else {
+            if (serviceWhatsAppUrl) console.error("Link layanan harus menggunakan wa.me atau api.whatsapp.com.");
+            serviceLinks.forEach((link) => link.removeAttribute("href"));
+        }
+    }
     const resumeLink = document.getElementById("resume-link");
     if (resumeLink) {
         resumeLink.hidden = !settings.resumeUrl;
@@ -772,7 +810,7 @@ export function applySiteContent(content = {}) {
     const socialContainer = document.querySelector(".contact-links");
     if (socialContainer) {
         socialContainer.querySelectorAll("a").forEach((link) => link.remove());
-        settings.socialLinks.forEach(({ name: label, url }) => {
+        ensurePortfolioEmailContact(settings.socialLinks).forEach(({ name: label, url }) => {
             const link = document.createElement("a");
             link.href = url;
             if (/^https?:\/\//i.test(url)) {

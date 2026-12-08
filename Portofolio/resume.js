@@ -1,7 +1,8 @@
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase-config.js";
 import { initializeLanguageSwitcher, translateText } from "./language.js";
+import { fetchPortfolioData } from "./portfolio-api.js";
 import {
     DEFAULT_SITE_CONTENT,
+    ensurePortfolioEmailContact,
     getSocialIcon,
     localizeWhatsAppUrl,
     normalizeCredentialTitle,
@@ -87,7 +88,7 @@ function updateProfile(content, contentEn = {}) {
     const contactItems = [];
     const whatsappUrl = externalUrl(localizeWhatsAppUrl(settings.whatsappUrl));
     if (whatsappUrl) contactItems.push({ label: "WhatsApp", url: whatsappUrl, icon: getSocialIcon("WhatsApp", whatsappUrl) });
-    (Array.isArray(settings.socialLinks) ? settings.socialLinks : []).forEach((item) => {
+    ensurePortfolioEmailContact(settings.socialLinks).forEach((item) => {
         const url = externalUrl(item?.url, true);
         const label = typeof item?.name === "string" && item.name.trim() ? item.name.trim() : "";
         if (url && label && !contactItems.some((contact) => contact.url === url)) {
@@ -185,56 +186,13 @@ function renderCertifications(items, ids) {
         : '<p class="empty-state">Belum ada sertifikasi atau pelatihan publik yang tercantum.</p>';
 }
 
-async function fetchPublicData(table, params) {
-    const endpoint = new URL(`/rest/v1/${table}`, SUPABASE_URL);
-    Object.entries(params).forEach(([key, value]) => endpoint.searchParams.set(key, value));
-    const response = await fetch(endpoint, {
-        headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            Accept: "application/json"
-        }
-    });
-    if (!response.ok) throw new Error(`Supabase ${table}: HTTP ${response.status}`);
-    return response.json();
-}
-
 document.getElementById("print-button").addEventListener("click", () => window.print());
 
 async function loadResume() {
     updateProfile(DEFAULT_SITE_CONTENT);
-    let siteSettings = { content: DEFAULT_SITE_CONTENT, contentEn: {} };
-    let settingsUnavailable = false;
-    let bilingualSettingsUnavailable = false;
     try {
-        const [itemsResult, settingsResult] = await Promise.allSettled([
-            fetchPublicData("portfolio_items", { select: "*", order: "sort_order.asc,created_at.asc" }),
-            fetchPublicData("portfolio_site_settings", { select: "content,content_en", id: "eq.main", limit: "1" })
-        ]);
-        if (settingsResult.status === "fulfilled") {
-            const row = settingsResult.value?.[0];
-            siteSettings = {
-                content: row?.content || DEFAULT_SITE_CONTENT,
-                contentEn: row?.content_en || {}
-            };
-        } else {
-            bilingualSettingsUnavailable = true;
-            try {
-                const legacySettings = await fetchPublicData("portfolio_site_settings", {
-                    select: "content",
-                    id: "eq.main",
-                    limit: "1"
-                });
-                siteSettings.content = legacySettings?.[0]?.content || DEFAULT_SITE_CONTENT;
-            } catch (error) {
-                settingsUnavailable = true;
-                console.warn("Pengaturan situs tidak dapat dimuat:", error);
-            }
-        }
-        updateProfile(siteSettings.content, siteSettings.contentEn);
-        if (itemsResult.status === "rejected") throw itemsResult.reason;
-        const items = itemsResult.value;
-        if (!Array.isArray(items)) throw new Error("Format data portofolio tidak dikenali.");
+        const { items, settings } = await fetchPortfolioData();
+        updateProfile(settings.content || DEFAULT_SITE_CONTENT, settings.content_en || {});
         const publicItems = items
             .filter((item) => item && (item.kind === "experience" || item.kind === "certification"))
             .map((item) => localizePortfolioRecord(item, ["title", "organization", "category", "description"]));
@@ -242,21 +200,14 @@ async function loadResume() {
         renderExperiences(publicItems, ids);
         renderSkills(publicItems, ids);
         renderCertifications(publicItems, ids);
-        if (settingsUnavailable) {
-            setStatus("Riwayat dimuat; pengaturan situs tidak tersedia, sehingga ringkasan memakai pengaturan bawaan.", "error");
-        } else if (bilingualSettingsUnavailable) {
-            setStatus("Riwayat dimuat. Pengaturan English belum tersedia; jalankan SUPABASE_BILINGUAL_MIGRATION.sql.", "info");
-        } else {
-            setStatus("Profil profesional diperbarui dari data publik portofolio.", "success");
-            window.setTimeout(() => setStatus("", "success", true), 3500);
-        }
+        setStatus("Profil profesional diperbarui dari data publik portofolio.", "success");
+        window.setTimeout(() => setStatus("", "success", true), 3500);
     } catch (error) {
-        console.error("Gagal memuat data resume:", error);
-        updateProfile(siteSettings.content, siteSettings.contentEn);
+        console.error("Gagal memuat data resume dari Google Sheets:", error);
         elements.experience.innerHTML = '<p class="empty-state">Riwayat pengalaman dan proyek tidak dapat dimuat saat ini.</p>';
         elements.skills.innerHTML = '<p class="empty-state">Bukti keahlian tidak dapat dimuat saat ini.</p>';
         elements.certifications.innerHTML = '<p class="empty-state">Sertifikasi tidak dapat dimuat saat ini.</p>';
-        setStatus("Data terbaru belum dapat dimuat. Ringkasan memakai pengaturan bawaan; riwayat, bukti keahlian, dan sertifikasi belum ditampilkan.", "error");
+        setStatus("Data terbaru belum dapat dimuat. Periksa koneksi Google Sheets dan konfigurasi Cloudflare.", "error");
     }
 }
 
